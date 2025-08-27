@@ -4,7 +4,8 @@ import {
   Grid, Avatar, OutlinedInput, InputAdornment, Typography,
   styled, Badge, Stack, IconButton, TextField, CircularProgress
 } from "@mui/material";
-import { Search, Send, Videocam, CallEnd, HorizontalRule, Call } from "@mui/icons-material";
+import { Search, Send, Videocam, CallEnd, HorizontalRule, Call} from "@mui/icons-material";
+import CloseIcon from '@mui/icons-material/Close';
 import { useGetAllCustomerQuery } from "../../features/customer/customerApi";
 import { useGetConversationQuery, useSendMessageMutation, useReplyToPetitionMutation } from "../../features/chat/chatApi";
 import { toast } from "react-toastify";
@@ -20,8 +21,9 @@ import VideoCallModal from "../../calls/VideoCallModal";
 import renderTime from "../../utils/renderTime";
 import ChatReply from "../../components/common/public/ChatReply";
 import chatSocket from "../../socket/chatSocket";
-
-const IMG_BASE_URL = "http://localhost:5003/uploads/profile";
+import { initSocket, joinUserRoom, initiateCall, onCallAccepted, onIceCandidate, onAnswer } from "../../socket/callSocket";
+import { initPeerConnection, getMediaStream, addTracks, createOffer, setRemoteDescription, addIceCandidate, setIceCandidateCallback } from "../../utils/webrtc";
+const IMG_BASE_URL = "https://chatcrmapi.onrender.com/uploads/profile";
 
 const StyledBadge = styled(Badge)(({ theme }) => ({
   "& .MuiBadge-badge": {
@@ -48,11 +50,17 @@ const StyledBadge = styled(Badge)(({ theme }) => ({
 
 
 const Chat = ({ currentUserId }) => {
+    // const agentId = "687608347057ea1dfefa7de0"; 
+    console.log(currentUserId)
+  const customerId = "687dcc0f1f13ff8b860dff47";
   const [tab, setTab] = useState(0);
   const [selectedUser, setSelectedUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [localStream, setLocalStream] = useState(null);
+  const [remoteStream, setRemoteStream] = useState(null);
   const [text, setText] = useState("");
   const [isCallOpen, setIsCallOpen] = useState(false);
+  const[roomId, setRoomId]= useState(null);
   const token = localStorage.getItem("token");
   const decoded = token ? jwtDecode(token) : null;
   const agentId = decoded?.id;
@@ -83,7 +91,7 @@ const [liveMessages, setLiveMessages] = useState([]); // only live updates
     selectedUser?._id,
     { skip: !selectedUser }
   );
-   const roomId = [currentUserId, otherUserId].sort().join("_");
+  //  const roomId = [currentUserId, otherUserId].sort().join("_");
 const handleSend = async () => {
   if (!text.trim() || !otherUserId) return;
 
@@ -126,10 +134,48 @@ const handleReply = async () => {
     toast.error(err?.data?.message || "Send failed");
   }
 };
-
-
-
+useEffect(() => {
+   const socket = initSocket();
+      joinUserRoom(agentId);
   
+      onCallAccepted(() => console.log("Call accepted by customer"));
+      onAnswer(async (answer) => await setRemoteDescription(answer));
+      onIceCandidate(async (candidate) => await addIceCandidate(candidate));
+  
+      setIceCandidateCallback((candidate) => {
+        socket.emit("ice-candidate", { roomId, candidate });
+      });
+}, []);
+
+const startCall = async () => {
+  const { peerConnection, remoteStream: rs } = initPeerConnection();
+  setRemoteStream(rs);
+
+  const stream = await getMediaStream();
+  setLocalStream(stream);
+  addTracks();
+
+  const offer = await createOffer();
+  setIsCallOpen(true);
+
+
+  // ✅ 1. Save to backend
+  try {
+   const data= await createCall({
+      receiverId: customerId,
+    }).unwrap();
+    setRoomId(data?.data?.roomId);
+    console.log("📞 Call saved to DB", data);
+  } catch (error) {
+    console.error("❌ API error while creating call:", error);
+  }
+
+  // ✅ 2. Trigger signaling via socket
+  initiateCall({ roomId, fromUserId: agentId, toUserId: customerId, offer });
+  toast.success("Call started");
+};
+  
+console.log("Room ID:", roomId);
 
 // join room + listen for new messages
 useEffect(() => {
@@ -154,20 +200,20 @@ const combinedMessages = useMemo(() => {
   );
 }, [messagesData, liveMessages]);
 
-  const startVideoCall = async () => {
-    if (!selectedUser) return toast.error("Select a user first");
-    try {
-      const newRoomId = `room-${agentId}-${selectedUser._id}`;
-      await createCall({
-        roomId: newRoomId,
-        callerId: agentId,
-        receiverId: selectedUser._id
-      }).unwrap();
-      setIsCallOpen(true);
-    } catch (err) {
-      toast.error(err?.data?.message || "Failed to start call");
-    }
-  };
+  // const startVideoCall = async () => {
+  //   if (!selectedUser) return toast.error("Select a user first");
+  //   try {
+  //     const newRoomId = `room-${agentId}-${selectedUser._id}`;
+  //     await createCall({
+  //       roomId: newRoomId,
+  //       callerId: agentId,
+  //       receiverId: selectedUser._id
+  //     }).unwrap();
+  //     setIsCallOpen(true);
+  //   } catch (err) {
+  //     toast.error(err?.data?.message || "Failed to start call");
+  //   }
+  // };
   const endCall = async (id) => {
     try {
       await updateCallStatus({ roomId: id, status: "ended" }).unwrap();
@@ -183,16 +229,6 @@ const combinedMessages = useMemo(() => {
     return (
       <Box mb={1} display="flex" justifyContent={isFrom ? "flex-start" : "flex-end"}>
         <Stack direction="row" sx={{ flexDirection: isFrom ? "row" : "row-reverse" }}>
-          {/* <Avatar
-            alt={isFrom ? msg?.from?.name : msg?.to?.name}
-            src={
-              isFrom && msg?.from?.profileImage
-                ? `${IMG_BASE_URL}/${selectedUser.profileImage}`
-                : msg?.to?.profileImage
-                  ? `${IMG_BASE_URL}/${selectedUser.profileImage}`
-                  : ''
-            }
-          /> */}
           <Box>
             <Box
               sx={{
@@ -218,11 +254,6 @@ const combinedMessages = useMemo(() => {
     );
   };
 
-  const selectedMessageReply = ({ msg, selectedUser }) => {
-       
-
-    
-  };
 
   return (
     <>
@@ -306,7 +337,7 @@ const combinedMessages = useMemo(() => {
                 <Stack
                   direction="row"
                   alignItems="center"
-                  justifyContent="space-between"
+                justifyContent="space-between"
                   sx={{ p: 1, backgroundColor: "#fdf4f4ff" }}
                 >
                   <Stack direction="row" spacing={2} alignItems="center">
@@ -325,7 +356,7 @@ const combinedMessages = useMemo(() => {
                     <IconButton size="small" onClick={()=>startVideoCall(false)}>
                       <Call />
                     </IconButton>
-                    <IconButton size="small" onClick={()=>startVideoCall(true)}>
+                    <IconButton size="small"onClick={startCall}>
                       <Videocam />
                     </IconButton>
                   </Box>
@@ -344,11 +375,18 @@ const combinedMessages = useMemo(() => {
                <Box sx={{border: "1px solid #ddd", borderRadius: 2, mx: 1, backgroundColor: "#f8fbfcd1" }}> 
                {/* Reply */}
                <Stack direction="column" alignItems="left" sx={{ border: "1px solid #f9f5f5ff", borderRadius: 2, backgroundColor: "#ddd9d9d1", m:0.75, p: 1 }} >         
-                   <Typography variant="body1" sx={{fontWeight:'bold', color:'secondary.main', fontSize:'12px'}}>{selectedUser.name}</Typography>
+                  <Box direction="row" sx={{
+                    display:'flex',
+                    alignItems:'center',
+                    justifyContent:'space-between'
+                  }}>
+                    <Typography variant="body1" sx={{ fontWeight:'bold', color:'secondary.main', fontSize:'12px'}}>{selectedUser.name}</Typography>
+                   <CloseIcon sx={{color:'secondary.main', fontSize:'16px', cursor:'pointer', mt:-1.5}} />
+                  </Box>
                    <Typography variant="body1" ><span>hey this dummy message</span></Typography>
                </Stack>
                  {/* Input */}
-                <Stack direction="row" alignItems="center" sx={{ }} spacing={1}>
+                <Stack direction="row" alignItems="center" spacing={1}>
                   <TextField
                     sx={{ flex: 1, }}
                     fullWidth
@@ -376,16 +414,21 @@ const combinedMessages = useMemo(() => {
         </Grid>
       </Grid>
 
-      {isCallOpen && selectedUser && (
+      {isCallOpen && selectedUser && (<>
+        <button  onClick={startCall}>Call</button>
         <VideoCallModal
           open={isCallOpen}
-          onClose={() => setIsCallOpen(false)}
+          onEnd={() => setIsCallOpen(false)}
           callType="outgoing"
           currentUserId={currentUserId}
           otherUserId={otherUserId}
           callerName="John Doe"
+          localStream={localStream} 
+          remoteStream={remoteStream} 
+          callAccepted={onCallAccepted}
+         
         />
-      )}
+     </> )}
     </>
   );
 };

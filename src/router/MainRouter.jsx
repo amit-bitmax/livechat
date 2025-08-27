@@ -3,6 +3,7 @@ import PublicRoutes from "./routes/PublicRouter";
 import AgentRoutes from "./routes/AgentRouter";
 import AdminRouter from "./routes/AdminRouter";
 import QARouter from "./routes/QaRouter";
+import CustomerRouter from "./routes/CustomerRouter";
 
 import Login from "../pages/Login";
 import Profile from "../pages/profile/Profile";
@@ -18,6 +19,9 @@ import AdminDashboard from "../pages/admin/AdminDashboard";
 import AgentDashboard from "../pages/agent/AgentDashboard";
 import QaDashboard from "../pages/qa/QaDashboard";
 import QaChat from "../pages/qa/QaChat";
+import ChatB from "../pages/customer/ChatB"
+
+
 
 const adminChildren = [
   { path: "", index: true, element: <AdminDashboard /> },
@@ -42,6 +46,12 @@ const agentChildren = [
   { path: "pages/users", element: <UserList /> },
 ];
 
+const customerChildren = [
+  {path:"Home", index: true, element: <CustomerList /> },
+  {path:"chat", element: <ChatB /> },
+  {path:"inbox", element: <Inbox /> }
+]
+
 const routers = createBrowserRouter([
   {
     path: "/login",
@@ -62,6 +72,11 @@ const routers = createBrowserRouter([
     path: "/agent",
     element: <AgentRoutes />,
     children: agentChildren,
+  },
+  {
+    path: "/customer",
+    element: <CustomerRouter />,
+    children: customerChildren,
   },
 ]);
 

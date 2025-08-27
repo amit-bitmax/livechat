@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
 import { toast } from "react-toastify";
 
-const SERVER_URL = "http://localhost:5003";
+const SERVER_URL = "https://chatcrmapi.onrender.com";
 let chatSocket = null;
 let presenceSocket = null;
 let notificationSocket = null;

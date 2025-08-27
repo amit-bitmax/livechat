@@ -42,8 +42,8 @@ const AgentCall = ({ customerId }) => {
   const handleStartCall = async () => {
     await startCall(true);
     await updateCallStatus({ roomId, status: 'accepted' });
+    toast.info('Call accepted');
   };
-
   const handleEndCall = async () => {
     await endCall();
     if (roomId) {

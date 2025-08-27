@@ -4,7 +4,7 @@ import {
 } from '@mui/material';
 import { useGetProfileQuery } from '../../features/auth/authApi';
 import StyledBadge from '../../stylejs/StyleBadge';
-const IMG_BASE_URL = 'http://localhost:5003/uploads/profile';
+const IMG_BASE_URL = 'https://chatcrmapi.onrender.com/uploads/profile';
 
 const Profile = () => {
   const { data, isLoading, isError } = useGetProfileQuery();

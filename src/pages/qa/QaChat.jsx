@@ -21,7 +21,7 @@ import renderTime from "../../utils/renderTime";
 import ChatReply from "../../components/common/public/ChatReply";
 import chatSocket from "../../socket/chatSocket";
 
-const IMG_BASE_URL = "http://localhost:5003/uploads/profile";
+const IMG_BASE_URL = "https://chatcrmapi.onrender.com/uploads/profile";
 
 const StyledBadge = styled(Badge)(({ theme }) => ({
   "& .MuiBadge-badge": {

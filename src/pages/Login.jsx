@@ -22,6 +22,7 @@ const Login = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const [loginUser, { isLoading }] = useLoginUserMutation();
+  
   const [showPassword, setShowPassword] = useState(false);
 
   const formik = useFormik({
@@ -47,7 +48,8 @@ const token = res.token;
     const roleRoutes = {
       Admin: '/admin',
       Agent: '/agent',
-      QA: '/qa'
+      QA: '/qa',
+      Customer: '/customer'
     };
 
     const redirectPath = roleRoutes[res?.data.role];
@@ -122,7 +124,7 @@ const token = res.token;
           backgroundRepeat: 'no-repeat',
           display: 'flex',
            alignItems: 'center',
-          // justifyContent: 'center',
+          justifyContent: 'center',
           
         }}
       >
@@ -165,7 +167,7 @@ const token = res.token;
                   <Typography variant="h4" textAlign="center" color='info.light'>Login</Typography>
                   <Divider sx={{ my: 1 }} />
                   <Box component="form" onSubmit={formik.handleSubmit} sx={{ mt: 2 }}>
-                    {renderTextField('Employee ID', 'employee_id', <EmailOutlined sx={{ color: theme.palette.info.light }} />)}
+                    {/* {renderTextField('Employee ID', 'employee_id', <EmailOutlined sx={{ color: theme.palette.info.light }} />)} */}
                     {renderTextField('Email', 'email', <EmailOutlined sx={{ color: theme.palette.info.light }} />)}
                     {renderTextField('Password', 'password', <LockOutlined sx={{ color: theme.palette.info.light }} />, 'password', true)}
 

@@ -18,7 +18,7 @@ export default function useWebRTC(userId) {
   useEffect(() => {
     const init = async () => {
       try {
-        socketRef.current = io("http://localhost:5003", {
+        socketRef.current = io("https://chatcrmapi.onrender.com", {
           transports: ["websocket"],
           auth: { token: localStorage.getItem("token") },
         });

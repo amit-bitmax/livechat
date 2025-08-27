@@ -3,15 +3,18 @@ import { initSocket, joinUserRoom, initiateCall, onCallAccepted, onIceCandidate,
 import { initPeerConnection, getMediaStream, addTracks, createOffer, setRemoteDescription, addIceCandidate, setIceCandidateCallback } from "../../utils/webrtc";
 import VideoCallModal from "../../calls/VideoCallModal";
 import { useCreateCallMutation } from "../../features/room/roomApi";
+import { toast } from "react-toastify";
 
 const AgentDashboard = () => {
   const agentId = "687608347057ea1dfefa7de0"; 
-  const customerId = "687d2775dbe0e848c9e791ab";
+  const customerId = "687dcc0f1f13ff8b860dff47";
   const [callOpen, setCallOpen] = useState(false);
   const [localStream, setLocalStream] = useState(null);
   const [remoteStream, setRemoteStream] = useState(null);
   const [roomId, setRoomId] = useState(null);
   const [createCall] = useCreateCallMutation();
+
+
 
   useEffect(() => {
     const socket = initSocket();
@@ -21,10 +24,15 @@ const AgentDashboard = () => {
     onAnswer(async (answer) => await setRemoteDescription(answer));
     onIceCandidate(async (candidate) => await addIceCandidate(candidate));
 
-    setIceCandidateCallback((candidate) => {
+   setIceCandidateCallback((candidate) => {
+    if (roomId && candidate) {
       socket.emit("ice-candidate", { roomId, candidate });
-    });
-  }, [roomId]);
+    }
+  });
+  return () => {
+   socket.disconnect();
+  }
+  }, [roomId,agentId]);
 
   const startCall = async () => {
   const { peerConnection, remoteStream: rs } = initPeerConnection();
@@ -35,29 +43,34 @@ const AgentDashboard = () => {
   addTracks();
 
   const offer = await createOffer();
-  const roomId = crypto.randomUUID(); // or use any UUID method
-  setRoomId(roomId);
   setCallOpen(true);
 
   // ✅ 1. Save to backend
   try {
-    await createCall({
+   const data= await createCall({
       receiverId: customerId,
     }).unwrap();
-    console.log("📞 Call saved to DB");
+    const newRoomId = data?.data?.roomId;
+    setRoomId(newRoomId);
+     initiateCall({ roomId: newRoomId, fromUserId: agentId, toUserId: customerId, offer });
+  toast.success("Call started");
+    console.log("📞 Call saved to DB", data);
   } catch (error) {
     console.error("❌ API error while creating call:", error);
   }
-
-  // ✅ 2. Trigger signaling via socket
-  initiateCall({ roomId, fromUserId: agentId, toUserId: customerId, offer });
 };
-
-
+console.log(roomId);
   return (
     <>
       <button onClick={startCall}>Call Customer</button>
-      <VideoCallModal open={callOpen} onEnd={() => setCallOpen(false)} localStream={localStream} remoteStream={remoteStream} callAccepted={onCallAccepted} />
+      <VideoCallModal 
+      open={callOpen} 
+      onEnd={() => setCallOpen(false)} 
+      localStream={localStream} 
+      remoteStream={remoteStream} 
+      callAccepted={onCallAccepted} 
+      roomId={roomId}
+      />
     </>
   );
 };

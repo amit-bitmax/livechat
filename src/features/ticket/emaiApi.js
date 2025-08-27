@@ -3,7 +3,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 export const emailApi = createApi({
   reducerPath: 'emailApi',
  baseQuery: fetchBaseQuery({
-    baseUrl: 'http://localhost:5003/api/v1/email', 
+    baseUrl: 'https://chatcrmapi.onrender.com/api/v1/email', 
     prepareHeaders: (headers, { getState }) => {
       const token = localStorage.getItem('token');
       if (token) headers.set('Authorization', `Bearer ${token}`);

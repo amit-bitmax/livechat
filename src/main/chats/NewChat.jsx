@@ -36,7 +36,7 @@ import {
 import renderTime from "../../utils/renderTime";
 import { getSockets } from "../../features/sockets/socketService";
 
-const IMG_BASE_URL = "http://localhost:5003/uploads/profile";
+const IMG_BASE_URL = "https://chatcrmapi.onrender.com/uploads/profile";
 
 const ChatMessage = ({ msg, agentId }) => {
   const isAgentSender = msg?.from?._id === agentId;

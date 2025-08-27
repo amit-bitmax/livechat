@@ -1,10 +1,10 @@
 // src/socket/callSocket.js
 import { io } from "socket.io-client";
 
-let socket;
+export let socket;
 
 export const initSocket = (token) => {
-  socket = io("http://localhost:5003", {
+  socket = io("https://chatcrmapi.onrender.com", {
     auth: { token },
     transports: ["websocket"],
   });

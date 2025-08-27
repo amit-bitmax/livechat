@@ -17,7 +17,7 @@ import { toast } from 'react-toastify';
 import { useToggleBreakMutation } from '../../features/auth/authApi'; // ✅ Import your RTK hook
 import { format } from 'date-fns';
 import StyledBadge from '../../stylejs/StyleBadge';
-const IMG_BASE_URL = 'http://localhost:5003/uploads/profile';
+const IMG_BASE_URL = 'https://chatcrmapi.onrender.com/uploads/profile';
 
 const UserProfileCard = ({ agent, onToggle }) => {
   const navigate = useNavigate();
