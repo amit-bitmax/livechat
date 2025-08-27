@@ -20,7 +20,7 @@ import { format } from 'date-fns-tz';
 import StyledBadge from '../../../../stylejs/StyleBadge';
 import ProfileCard from '../../UserProfileCard';
 import { toast } from 'react-toastify';
-const IMG_BASE_URL ='http://localhost:5003/uploads/profile';
+const IMG_BASE_URL ='https://chatcrmapi.onrender.com/uploads/profile';
 const drawerWidth = 180;
 const appHeight = 56;
 

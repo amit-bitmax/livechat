@@ -13,7 +13,7 @@ import { toast } from "react-toastify";
 import { useSendMessageMutation } from "../../features/chat/newChatApi";
 import { format } from "date-fns";
 
-const IMG_BASE_URL = "http://localhost:5003/uploads/profile";
+const IMG_BASE_URL = "https://chatcrmapi.onrender.com/uploads/profile";
 
 export default function ChatWindow({ conversationId, customer }) {
   const [message, setMessage] = useState("");

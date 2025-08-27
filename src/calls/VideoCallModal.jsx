@@ -18,6 +18,8 @@ import {
 } from "@mui/icons-material";
 import { closeConnection } from "../utils/webrtc";
 import { useUpdateCallStatusMutation } from "../features/room/roomApi";
+import { toast } from "react-toastify";
+import { socket } from "../socket/callSocket";
 
 const VideoCallModal = ({
   open,
@@ -38,12 +40,15 @@ const VideoCallModal = ({
 
   const [updateCallStatus] = useUpdateCallStatusMutation(); // ✅ RTK mutation
 
+ 
   useEffect(() => {
     if (localStream && localVideoRef.current) {
       localVideoRef.current.srcObject = localStream;
+       localVideoRef.current.play?.().catch(() => {})
     }
     if (remoteStream && remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = remoteStream;
+       remoteVideoRef.current.play?.().catch(() => {});
     }
   }, [localStream, remoteStream]);
 
@@ -70,14 +75,19 @@ const VideoCallModal = ({
     }
   };
 
+
   const handleEnd = async () => {
+    console.log("Call ended");
     clearInterval(timerRef.current);
     closeConnection();
-
+    console.log("Call ended",roomId);
     try {
       if (roomId) {
-        await updateCallStatus({ roomId, status: "ended" }); // ✅ API call
-        console.log("✅ Call status updated to 'ended'");
+        socket.emit("call:end", { roomId }); // notify server
+        socket.disconnect();
+        await updateCallStatus({ roomId: roomId , status: "ended" }); // ✅ API call
+        toast.success("Call ended");
+        console.log("✅ Call status updated to 'ended'", roomId);
       }
     } catch (err) {
       console.error("❌ Failed to update call status:", err);
@@ -85,6 +95,7 @@ const VideoCallModal = ({
 
     onEnd(); // cleanup from parent
   };
+
 
   const toggleMute = () => {
     localStream?.getAudioTracks().forEach((track) => (track.enabled = !track.enabled));

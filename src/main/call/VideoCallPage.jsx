@@ -14,7 +14,7 @@ const AgentCallPage = ({ currentUserId }) => {
   const [createCall] = useCreateCallMutation();
 
   React.useEffect(() => {
-    socketRef.current = io("http://localhost:5003", {
+    socketRef.current = io("https://chatcrmapi.onrender.com", {
       auth: { token: localStorage.getItem("token") },
     });
     socketRef.current.emit("join-user", currentUserId);
@@ -27,6 +27,7 @@ const AgentCallPage = ({ currentUserId }) => {
   const handleStartCall = async () => {
     try {
       const response = await createCall({ receiverId }).unwrap();
+      console.log(response)
       const room = response.data;
       setRoomId(room.roomId);
       setOtherUserId(receiverId);
@@ -42,6 +43,8 @@ const AgentCallPage = ({ currentUserId }) => {
       console.error("Error creating call:", error);
     }
   };
+
+  console.log(roomId)
 
   return (
     <Box sx={{ textAlign: "center", mt: 5 }}>
